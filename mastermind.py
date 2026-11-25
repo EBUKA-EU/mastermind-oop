@@ -1,4 +1,5 @@
 import random
+from dataclasses import dataclass
 
 class Code:
     """
@@ -33,4 +34,35 @@ class Code:
         """  
         return len(self._secret)
 
-    
+@dataclass(frozen=True)
+class Feedback:
+    """
+    Represents the scoring result of a Mastermind guess.
+
+    Attributes:
+        exact (int): Number of correct colors in correct positions.
+        misplaced (int): Number of correct colors in the wrong positions
+    """
+    exact: int
+    misplaced: int
+
+    def is_win(self, code_length):
+        """
+        Determine whether the player has guessed the secret code.
+
+        Args:
+            code_length (int): Number of pegs in the secrete code
+
+        Returns:
+            bool: True if all pegs match exactly, otherwise False
+        """
+        # Implement the win condition
+        return code_length == self.exact
+
+    def __str__(self):
+        """ Return a human-readable representation of the feedback.
+        
+        Returns:
+            str: A formatted description of the scoring result
+        """
+        return f"Exact matches: {self.exact} | Misplaced matches: {self.misplaced}"
