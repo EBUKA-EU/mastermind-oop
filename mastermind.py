@@ -1,8 +1,11 @@
 import random
 from dataclasses import dataclass
 from collections import Counter
-from unittest.mock import patch
 from abc import ABC, abstractmethod
+
+from unittest.mock import patch
+from contextlib import redirect_stdout
+from io import StringIO
 
 class Code:
     """
@@ -232,7 +235,7 @@ class Game:
             bool: True if the player wins, otherwise False.
         """
         # Display a welcome message
-        print("\n=" * 20)
+        print("\n" + "=" * 20)
         print("WELCOME TO MASTERMIND")
         print("=" * 20)
 
@@ -439,6 +442,108 @@ def test_game_initialization():
 
     print("All game initialization tests passed!")
 
+def test_game_win():
+    """Verify a successful game and invalid guess recovery.
+
+    Simulate an invalid guess followed by two valid guesses.
+    Confirm that invalid input does not consume an attempt
+    and that the game terminates when the secret is guessed.
+    """
+
+    with patch("random.choices", return_value=[
+        "red", "blue", "green", "yellow"
+    ]):
+        game = Game(
+            HumanPlayer(),
+            code_length=4,
+            max_attempts=5
+        )
+
+    with patch("builtins.input", side_effect=[
+        "red blue",
+        "red blue yellow green",
+        "red blue green yellow"
+    ]):
+        result = game.play()
+
+    assert result is True
+    assert game.attempts_used == 2
+    assert game.attempts_remaining == 3
+
+    print("Game win test passed!")
+
+def test_game_loss():
+    """Verify that a game ends when all attempts are exhausted.
+
+    Confirm that play() returns False, all available
+    attempts are consumed and no attempts remain.
+    """
+    with patch("random.choices", return_value=["red", "yellow", "red", "blue"]):
+        game = Game(HumanPlayer(), code_length=4, max_attempts=2)
+
+    with patch("builtins.input", side_effect=["red green blue white", "black green red blue"]):
+        result = game.play()
+
+    assert result is False
+    assert game.attempts_used == 2
+    assert game.attempts_remaining == 0
+
+    print("Game loss test passed!")
+
+def test_computer_game():
+    """Verify that Game works with an automatic player."""
+
+    # Generate a predetermined secret.
+    with patch("random.choices", return_value=[
+        "red", "blue", "green", "yellow"
+    ]):
+        game = Game(
+            ComputerPlayer(),
+            code_length=4,
+            max_attempts=5
+        )
+
+    # Simulate successive computer guesses.
+    with patch("random.choices", side_effect=[
+        ["red", "blue", "yellow", "green"],
+        ["red", "blue", "green", "yellow"]
+    ]):
+        result = game.play()
+
+    assert result is True
+    assert game.attempts_used == 2
+    assert game.attempts_remaining == 3
+
+    print("Computer game test passed!")
+
+
+def main():
+    """Display the game menu and launch the selected player mode."""
+
+    while True:
+        print("\n" + "=" * 40)
+        print(" " * 10 +"MASTERMIND - MAIN MENU")
+        print("=" * 40)
+
+        print("1. Play as a human")
+        print("2. Watch the computer play")
+        print("3. Exit")
+
+        choice = input("Select an option: ").strip()
+
+        if choice == "1":
+            player = HumanPlayer()
+        elif choice == "2":
+            player = ComputerPlayer()
+        elif choice == "3":
+            print("Thanks for playing Mastermind!")
+            break
+        else:
+            print("Invalid option. Please select 1, 2 or 3.")
+            continue
+
+        game = Game(player)
+        game.play()
 
 if __name__ == "__main__":
     test_scoring()
@@ -446,5 +551,13 @@ if __name__ == "__main__":
     test_players()
     test_game_initialization()
 
-    game = Game(HumanPlayer(),code_length=4,max_attempts=5)
-    game.play()
+    # Run integration tests without displaying gameplay
+    with redirect_stdout(StringIO()):
+        test_game_win()
+        test_game_loss()
+        test_computer_game()
+
+    print("\nAll Mastermind tests passed successfully!")
+
+    # Launch the application
+    main()
