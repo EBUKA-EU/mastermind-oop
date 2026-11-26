@@ -149,7 +149,6 @@ class Player(ABC):
         """
         pass
 
-
 class HumanPlayer(Player):
     """Represents a human-controlled Mastermind player"""
 
@@ -170,7 +169,6 @@ class HumanPlayer(Player):
 
         return cleaned_guess
 
-
 class ComputerPlayer(Player):
     """Represents a computer-controlled Mastermind player."""
 
@@ -187,7 +185,6 @@ class ComputerPlayer(Player):
         guess = random.choices(Code.COLORS, k=code_length)
 
         return guess
-
 
 class Game:
     """Coordinates a Mastermind game and manages its state"""
@@ -222,6 +219,67 @@ class Game:
         # Initialize guess history
         self._history = []
 
+    def play(self):
+        """
+        Run a complete mastermind game
+
+        Obtain guesses from the player, validate and score
+        them, record valid attempts and display feedback.
+
+        Invalid guesses do not consume attempts.
+
+        Returns:
+            bool: True if the player wins, otherwise False.
+        """
+        # Display a welcome message
+        print("\n=" * 20)
+        print("WELCOME TO MASTERMIND")
+        print("=" * 20)
+
+        # Display available colors, code length and maximum attempts
+        print(f"\nAvailable Colors: {', '.join(Code.COLORS)}")
+        print("Colors may repeat")
+        print(f"Code length: {self._code.length}")
+        print(f"Maximum attempts allowed: {self._max_attempts}")
+
+        # Set a loop to run as long as attempts remain
+        while self.attempts_remaining > 0:
+            # Display current attempt number
+            print(f"\nAttempt: {self.attempts_used + 1}  / {self._max_attempts}")
+
+            # Obtain a guess from the player
+            guess = self._player.make_guess(self._code.length)
+
+            # Score the guess
+            try:
+                feedback = self._code.score(guess=guess)
+            except ValueError as e:
+                print(f"\nInvalid guess: {e}")
+                continue
+
+            # Increment attempts used
+            self._attempts_used += 1
+
+            # Store the guess and feedback history
+            self._history.append((tuple(guess), feedback))
+
+            # Display guess and feedback
+            print(f"\nYour guess: {' '.join(guess)}")
+            print(feedback)
+            print(f"Attempts remaining: {self.attempts_remaining}")
+
+            if feedback.is_win(self._code.length):
+                print("\nCongratulations! You cracked the code.")
+                print(f"You won in {self.attempts_used} attemp(s)!")
+                return True
+
+        # Display a message if player runs out of attempts
+        print("\nYou lose! Better luck next time.")
+        print(f"The secret code was: {self._code.reveal()}")
+
+        return False
+
+
     @property
     def attempts_remaining(self):
         """Return the number of valid attempts still available.
@@ -240,8 +298,6 @@ class Game:
             int: Number of attempts used.
         """
         return self._attempts_used
-
-
 
 
 
@@ -316,8 +372,8 @@ def test_invalid_guesses():
     for guess in invalid_guesses:
         try:
             code.score(guess)
-        except ValueError as e:
-            print(f"Error: {e}")
+        except ValueError:
+            pass
         else:
             raise AssertionError(f"Invalid guess accepted: {guess!r}")
 
@@ -383,8 +439,12 @@ def test_game_initialization():
 
     print("All game initialization tests passed!")
 
+
 if __name__ == "__main__":
     test_scoring()
     test_invalid_guesses()
     test_players()
     test_game_initialization()
+
+    game = Game(HumanPlayer(),code_length=4,max_attempts=5)
+    game.play()
