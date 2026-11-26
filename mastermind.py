@@ -2,6 +2,7 @@ import random
 from dataclasses import dataclass
 from collections import Counter
 from unittest.mock import patch
+from abc import ABC, abstractmethod
 
 class Code:
     """
@@ -122,6 +123,63 @@ class Feedback:
         """
         return f"Exact matches: {self.exact} | Misplaced matches: {self.misplaced}"
 
+class Player(ABC):
+    """Defines a common interface for Mastermind players"""
+
+    @abstractmethod
+    def make_guess(self, code_length):
+        """Produce a guess for the secret code.
+
+        Args:
+            code_length (int): Required number of pegs.
+
+        Returns:
+            list[str]: A sequence of guessed colors.
+        """
+        pass
+
+class HumanPlayer(Player):
+    """Represents a human-controlled Mastermind player"""
+
+    def make_guess(self, code_length):
+        """Read and normalize a guess from keyboard input.
+
+        Args:
+            code_length (int): Required number of pegs.
+
+        Returns:
+            list[str]: Lowercase color names entered by the player.
+        """
+        # Prompt the player to enter a guess
+        guess = input(f"Enter {code_length} colors seperated by spaces: ")
+
+        # Convert and split into individual colors
+        cleaned_guess = guess.lower().split()
+
+        return cleaned_guess
+
+
+class ComputerPlayer(Player):
+    """Represents a computer-controlled Mastermind player."""
+
+    def make_guess(self, code_length):
+        """Generate a random Mastermind guess.
+
+        Args:
+            code_length (int): Required number of pegs.
+
+        Returns:
+            list[str]: Randomly selected colors.
+        """
+        # Generate random colors using original colors available
+        guess = random.choices(Code.COLORS, k=code_length)
+
+        return guess
+
+
+
+
+
 
 def test_scoring():
     """Test the Mastermind scoring algorithm using predetermined secrets.
@@ -201,13 +259,37 @@ def test_invalid_guesses():
 
     print("All validation tests passed!")
 
+def test_players():
+    """ Verify human and computer guess generation."""
+    human = HumanPlayer()
+    computer = ComputerPlayer()
+
+    # Test human input normalization
+    with patch("builtins.input", return_value ="RED  BLUE green YEllow"):
+        guess = human.make_guess(4)
+
+        assert guess == ["red", "blue", "green", "yellow"]
+
+    # Test computer guess generation
+    for length in [4, 6, 8]:
+        guess = computer.make_guess(length)
+
+        assert len(guess) == length
+        assert isinstance(guess, list)
+        assert all(color in Code.COLORS for color in guess)
+
+    # Test polymorphism
+    players = [human, computer]
+
+    with patch("builtins.input", return_value="red blue green yellow"):
+        for player in players:
+            guess = player.make_guess(4)
+            assert len(guess) == 4
+
+    print("All player tests passed!")
+
 
 if __name__ == "__main__":
     test_scoring()
     test_invalid_guesses()
-
-
-import inspect
-
-print(inspect.signature(Code))
-print(inspect.signature(Feedback))
+    test_players()
