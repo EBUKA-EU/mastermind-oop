@@ -138,6 +138,7 @@ class Player(ABC):
         """
         pass
 
+
 class HumanPlayer(Player):
     """Represents a human-controlled Mastermind player"""
 
@@ -175,6 +176,61 @@ class ComputerPlayer(Player):
         guess = random.choices(Code.COLORS, k=code_length)
 
         return guess
+
+
+class Game:
+    """Coordinates a Mastermind game and manages its state"""
+
+    def __init__(self, player, code_length=6, max_attempts=15):
+        """Initialize a new Mastermind game.
+
+        Args:
+            player (Player): Player responsible for making guesses.
+            code_length (int): Number of pegs in the secret code.
+            max_attempts (int): Maximum number of valid guesses.
+
+        Raises:
+            ValueError: If code length or maximum attempts
+                is not a positive integer.
+        """
+        # Validate maximum number of attempts
+        if type(max_attempts) is not int or max_attempts <= 0:
+            raise ValueError("Maximum attempts must be a positive integer")
+
+        self._max_attempts = max_attempts
+
+        # Create a Code object
+        self._code = Code(code_length)
+
+        # Store the supplied player object
+        self._player = player
+
+        # Initialize attempts used
+        self._attempts_used = 0
+
+        # Initialize guess history
+        self._history = []
+
+    @property
+    def attempts_remaining(self):
+        """Return the number of valid attempts still available.
+
+        Returns:
+            int: Number of remaining attempts.
+        """
+        return (self._max_attempts - self._attempts_used)
+    
+
+    @property
+    def attempts_used(self):
+        """Return the number of valid guesses already made.
+
+        Returns:
+            int: Number of attempts used.
+        """
+        return self._attempts_used
+
+        
 
 
 
@@ -288,8 +344,39 @@ def test_players():
 
     print("All player tests passed!")
 
+def test_game_initialization():
+    """Verify game configuration and initial state"""
+    game1 = Game(HumanPlayer())
+
+    assert game1.attempts_remaining == 15
+    assert game1.attempts_used == 0
+
+    game2 = Game(ComputerPlayer(), code_length=4, max_attempts=10)
+    assert game2.attempts_remaining == 10
+    assert game2.attempts_used == 0
+
+    for invalid_attempt in [0, -1, 2.5, "10", True, None]:
+        try:
+            Game(HumanPlayer(), max_attempts=invalid_attempt)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Invalid attempt limit: {invalid_attempt!r}")
+
+    with patch("random.choices", return_value=["red"] * 4) as mock_choices:
+        game = Game(HumanPlayer(), code_length=4)
+
+        mock_choices.assert_called_once_with(
+            Code.COLORS,
+            k=4
+        )
+
+        
+
+    print("All game initialization tests passed!")
 
 if __name__ == "__main__":
     test_scoring()
     test_invalid_guesses()
     test_players()
+    test_game_initialization()
