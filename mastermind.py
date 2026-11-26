@@ -27,6 +27,17 @@ class Code:
         colors = random.choices(self.COLORS, k=length)
         self._secret = tuple(colors)
 
+    def reveal(self):
+        """Return a human-readable representation of the secret code.
+
+        Intended for revealing the secret at the end of a game.
+
+        Returns:
+            str: The secret colors separated by spaces.
+        """
+        # Convert the secret tuple into a string
+        return " ".join(self._secret)
+
     @property
     def length(self):
         """
@@ -230,9 +241,6 @@ class Game:
         """
         return self._attempts_used
 
-        
-
-
 
 
 
@@ -371,7 +379,7 @@ def test_game_initialization():
             k=4
         )
 
-        
+
 
     print("All game initialization tests passed!")
 
