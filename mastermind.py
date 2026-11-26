@@ -1,6 +1,7 @@
 import random
 from dataclasses import dataclass
 from collections import Counter
+from unittest.mock import patch
 
 class Code:
     """
@@ -72,7 +73,7 @@ class Code:
         # and two lists for unmatched pegs.
         exact = 0
         unmatched_secret = []
-        unmatched_guest = []
+        unmatched_guess = []
 
         # Compare corresponding pegs 
         # Count exact matches and store unmatched pegs
@@ -81,14 +82,12 @@ class Code:
                 exact += 1
             else:
                 unmatched_secret.append(secret)
-                unmatched_guest.append(code)
+                unmatched_guess.append(code)
 
-        misplaced_match = Counter(unmatched_secret) & Counter(unmatched_guest)
+        misplaced_match = Counter(unmatched_secret) & Counter(unmatched_guess)
         misplaced = sum(misplaced_match.values())
 
         return Feedback(exact, misplaced)
-
-
 
 @dataclass(frozen=True)
 class Feedback:
@@ -123,4 +122,92 @@ class Feedback:
         """
         return f"Exact matches: {self.exact} | Misplaced matches: {self.misplaced}"
 
-    from unittest.mock import patch
+
+def test_scoring():
+    """Test the Mastermind scoring algorithm using predetermined secrets.
+
+    Verify exact matches, misplaced matches, repeated
+    colors, configurable lengths and unmatched guesses.
+
+    Raises:
+        AssertionError: If any scoring result is incorrect.
+    """
+    # Test 1:
+    with patch("random.choices", return_value=["red", "blue", "green", "yellow", "white", "white"]):
+        code = Code()
+
+    guess = ["red", "yellow", "black", "green", "white", "white"]
+
+    assert code.score(guess) == Feedback(3, 2)
+
+    # Test 2: All Exact matches(6 pegs)
+    with patch("random.choices", return_value=["red", "blue", "green", "yellow", "white", "red"]):
+        code = Code()
+        guess = ["red", "blue", "green", "yellow", "white", "red"]
+        assert code.score(guess) == Feedback(6, 0)
+
+    # Test 3: No matching colors (4 pegs)
+    with patch("random.choices", return_value=["red", "blue", "green", "yellow"]):
+        code = Code(4)
+        assert code.score(["black", "black", "white", "white"]) == Feedback(0, 0)
+
+    # Test 4: Repeated colors with excess guesses (4 pegs)
+    with patch("random.choices", return_value=["red", "red", "blue", "green"]):
+        code = Code(4)
+        assert code.score(["blue", "red", "red", "red"]) == Feedback(1, 2)
+
+    # Test 5: Repeated colors with all misplaced (4 pegs)
+    with patch("random.choices", return_value=["red", "red", "blue", "blue"]):
+        code = Code(4)
+        assert code.score(["blue", "blue", "red", "red"]) == Feedback(0, 4)
+
+    # Test 6: Prevent double counting (4 pegs)
+    # Secret has 1 red; guess puts red in exact slot 0 and also repeats red in slot 1
+    with patch("random.choices", return_value=["red", "blue", "green", "yellow"]):
+        code = Code(4)
+        assert code.score(["red", "red", "red", "red"]) == Feedback(1, 0)
+
+
+    print("All scoring test passed!")
+
+def test_invalid_guesses():
+    """
+    Verify that invalid Mastermind guesses raise ValueError.
+
+    Test incorrect lengths, unsupported colors,
+    empty guesses and unsupported data types.
+
+    Raises:
+        AssertionError: If an invalid guess is accepted.
+    """
+    code = Code(4)
+
+    invalid_guesses = [
+        ["red", "blue"],
+        ["red", "blue", "green", "purple"],
+        [],
+        None,
+        "red blue green yellow",
+        ["red"] * 5
+    ]
+
+    for guess in invalid_guesses:
+        try:
+            code.score(guess)
+        except ValueError as e:
+            print(f"Error: {e}")
+        else:
+            raise AssertionError(f"Invalid guess accepted: {guess!r}")
+
+    print("All validation tests passed!")
+
+
+if __name__ == "__main__":
+    test_scoring()
+    test_invalid_guesses()
+
+
+import inspect
+
+print(inspect.signature(Code))
+print(inspect.signature(Feedback))
