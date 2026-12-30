@@ -218,6 +218,9 @@ class Game:
         # Initialize guess history
         self._history = []
 
+        # Track whether the game has been won or lost
+        self._finished = False
+
     def play(self):
         """
         Run a complete mastermind game
@@ -229,7 +232,13 @@ class Game:
 
         Returns:
             bool: True if the player wins, otherwise False.
+
+        Raises:
+            RuntimeError: If the game has already finished.
         """
+        if self._finished:
+            raise RuntimeError("This game has already finished. Create a new Game to play again")
+
         # Display a welcome message
         print("\n" + "=" * 20)
         print("WELCOME TO MASTERMIND")
@@ -268,11 +277,13 @@ class Game:
             print(f"Attempts remaining: {self.attempts_remaining}")
 
             if feedback.is_win(self._code.length):
+                self._finished = True
                 print("\nCongratulations! You cracked the code.")
                 print(f"You won in {self.attempts_used} attemp(s)!")
                 return True
 
         # Display a message if player runs out of attempts
+        self._finished = True
         print("\nYou lose! Better luck next time.")
         print(f"The secret code was: {self._code.reveal()}")
 

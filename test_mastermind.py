@@ -170,3 +170,22 @@ def test_interrupt_exits_cleanly(inputs_before, interrupt, capsys):
         main()
 
     assert "Goodbye!" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "guess, won, attempts_used",
+    [
+        pytest.param("red blue green yellow", True, 1, id="after-win"),
+        pytest.param("black black black black", False, 3, id="after-loss"),
+    ],
+)
+def test_finished_game_cannot_be_replayed(guess, won, attempts_used):
+    game = make_game(HumanPlayer(), "red blue green yellow", max_attempts=3)
+
+    with patch("builtins.input", return_value=guess):
+        assert game.play() is won
+
+        with pytest.raises(RuntimeError):
+            game.play()
+
+    assert game.attempts_used == attempts_used
