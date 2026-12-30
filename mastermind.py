@@ -300,7 +300,7 @@ class Game:
 
 
 
-def main():
+def run_menu():
     """Display the game menu and launch the selected player mode."""
 
     while True:
@@ -327,6 +327,14 @@ def main():
 
         game = Game(player)
         game.play()
+
+def main():
+    """Run the game and exit cleanly if the player interrupts it."""
+    try:
+        run_menu()
+    except (KeyboardInterrupt, EOFError):
+        # Ctrl+C or end of input, from the menu or during a game
+        print("\n\nGame interrupted. Goodbye!")
 
 if __name__ == "__main__":
     main()

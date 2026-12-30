@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from mastermind import Code, ComputerPlayer, Feedback, Game, HumanPlayer
+from mastermind import Code, ComputerPlayer, Feedback, Game, HumanPlayer, main
 
 
 def make_code(secret):
@@ -155,3 +155,18 @@ def test_computer_game():
 
     assert game.attempts_used == 2
     assert game.attempts_remaining == 3
+
+
+@pytest.mark.parametrize("interrupt", [KeyboardInterrupt, EOFError])
+@pytest.mark.parametrize(
+    "inputs_before",
+    [
+        pytest.param([], id="at-menu"),
+        pytest.param(["1"], id="during-game"),
+    ],
+)
+def test_interrupt_exits_cleanly(inputs_before, interrupt, capsys):
+    with patch("builtins.input", side_effect=[*inputs_before, interrupt]):
+        main()
+
+    assert "Goodbye!" in capsys.readouterr().out
