@@ -11,7 +11,7 @@ class Code:
 
     def __init__(self, length=6):
         """ 
-        Initialize a secret code of the sepecified length
+        Initialize a secret code of the specified length.
         
         Args:
             length(int): Number of pegs in the secret code
@@ -40,10 +40,10 @@ class Code:
     @property
     def length(self):
         """
-        Return the number of pegs in th secret code
+        Return the number of pegs in the secret code
 
         Returns:
-            int: The length of thr secret code
+            int: The length of the secret code
         """  
         return len(self._secret)
 
@@ -57,7 +57,7 @@ class Code:
 
         Args:
             guess (list or tuple): Sequence of lowercase
-            colour names representing the player's guess.
+            color names representing the player's guess.
 
         Returns:
             Feedback: An object containing the exact and
@@ -65,7 +65,7 @@ class Code:
 
         Raises:
             ValueError: If the guess has an incorrect length
-            or contains an unsupported colour.
+            or contains an unsupported color.
         """
         # valid guess type
         if not isinstance(guess, (list, tuple)):
@@ -75,10 +75,13 @@ class Code:
         if len(guess) != self.length:
             raise ValueError(f"Guess must contain exactly {self.length} colors")
 
-        # Validate the colours in the guess.
+        # Validate the colors in the guess.
         for color in guess:
             if color not in self.COLORS:
-                raise ValueError("Colors not in the range of originally specified colors")
+                raise ValueError(
+                    f"{color!r} is not a valid color. "
+                    f"Choose from: {', '.join(self.COLORS)}"
+                )
 
         # Initialize the exact match counter
         # and two lists for unmatched pegs.
@@ -117,7 +120,7 @@ class Feedback:
         Determine whether the player has guessed the secret code.
 
         Args:
-            code_length (int): Number of pegs in the secrete code
+            code_length (int): Number of pegs in the secret code
 
         Returns:
             bool: True if all pegs match exactly, otherwise False
@@ -161,7 +164,7 @@ class HumanPlayer(Player):
             list[str]: Lowercase color names entered by the player.
         """
         # Prompt the player to enter a guess
-        guess = input(f"Enter {code_length} colors seperated by spaces: ")
+        guess = input(f"Enter {code_length} colors separated by spaces: ")
 
         # Convert and split into individual colors
         cleaned_guess = guess.lower().split()
@@ -253,7 +256,7 @@ class Game:
         # Set a loop to run as long as attempts remain
         while self.attempts_remaining > 0:
             # Display current attempt number
-            print(f"\nAttempt: {self.attempts_used + 1}  / {self._max_attempts}")
+            print(f"\nAttempt: {self.attempts_used + 1} / {self._max_attempts}")
 
             # Obtain a guess from the player
             guess = self._player.make_guess(self._code.length)
@@ -279,7 +282,7 @@ class Game:
             if feedback.is_win(self._code.length):
                 self._finished = True
                 print("\nCongratulations! You cracked the code.")
-                print(f"You won in {self.attempts_used} attemp(s)!")
+                print(f"You won in {self.attempts_used} attempt(s)!")
                 return True
 
         # Display a message if player runs out of attempts

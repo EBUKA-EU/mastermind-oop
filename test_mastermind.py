@@ -189,3 +189,12 @@ def test_finished_game_cannot_be_replayed(guess, won, attempts_used):
             game.play()
 
     assert game.attempts_used == attempts_used
+
+
+def test_invalid_color_message_names_color_and_options():
+    with pytest.raises(ValueError) as error:
+        Code(4).score(["red", "blue", "green", "purple"])
+
+    message = str(error.value)
+    assert "purple" in message
+    assert all(color in message for color in Code.COLORS)
