@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import random
 from dataclasses import dataclass
 from collections import Counter
@@ -9,7 +11,7 @@ class Code:
     """
     COLORS = ("black", "white", "red", "blue", "green", "yellow")
 
-    def __init__(self, length=6):
+    def __init__(self, length: int = 6) -> None:
         """ 
         Initialize a secret code of the specified length.
         
@@ -24,9 +26,9 @@ class Code:
             raise ValueError("Number of pegs must be a positive integer")
 
         colors = random.choices(self.COLORS, k=length)
-        self._secret = tuple(colors)
+        self._secret: tuple[str, ...] = tuple(colors)
 
-    def reveal(self):
+    def reveal(self) -> str:
         """Return a human-readable representation of the secret code.
 
         Intended for revealing the secret at the end of a game.
@@ -38,7 +40,7 @@ class Code:
         return " ".join(self._secret)
 
     @property
-    def length(self):
+    def length(self) -> int:
         """
         Return the number of pegs in the secret code
 
@@ -47,7 +49,7 @@ class Code:
         """  
         return len(self._secret)
 
-    def score(self, guess):
+    def score(self, guess: list[str] | tuple[str, ...]) -> Feedback:
         """
         Evaluate a guess against the secret code.
 
@@ -115,7 +117,7 @@ class Feedback:
     exact: int
     misplaced: int
 
-    def is_win(self, code_length):
+    def is_win(self, code_length: int) -> bool:
         """
         Determine whether the player has guessed the secret code.
 
@@ -128,7 +130,7 @@ class Feedback:
         # Implement the win condition
         return code_length == self.exact
 
-    def __str__(self):
+    def __str__(self) -> str:
         """ Return a human-readable representation of the feedback.
         
         Returns:
@@ -140,7 +142,7 @@ class Player(ABC):
     """Defines a common interface for Mastermind players"""
 
     @abstractmethod
-    def make_guess(self, code_length):
+    def make_guess(self, code_length: int) -> list[str]:
         """Produce a guess for the secret code.
 
         Args:
@@ -154,7 +156,7 @@ class Player(ABC):
 class HumanPlayer(Player):
     """Represents a human-controlled Mastermind player"""
 
-    def make_guess(self, code_length):
+    def make_guess(self, code_length: int) -> list[str]:
         """Read and normalize a guess from keyboard input.
 
         Args:
@@ -174,7 +176,7 @@ class HumanPlayer(Player):
 class ComputerPlayer(Player):
     """Represents a computer-controlled Mastermind player."""
 
-    def make_guess(self, code_length):
+    def make_guess(self, code_length: int) -> list[str]:
         """Generate a random Mastermind guess.
 
         Args:
@@ -191,7 +193,7 @@ class ComputerPlayer(Player):
 class Game:
     """Coordinates a Mastermind game and manages its state"""
 
-    def __init__(self, player, code_length=6, max_attempts=15):
+    def __init__(self, player: Player, code_length: int = 6, max_attempts: int = 15) -> None:
         """Initialize a new Mastermind game.
 
         Args:
@@ -219,12 +221,12 @@ class Game:
         self._attempts_used = 0
 
         # Initialize guess history
-        self._history = []
+        self._history: list[tuple[tuple[str, ...], Feedback]] = []
 
         # Track whether the game has been won or lost
         self._finished = False
 
-    def play(self):
+    def play(self) -> bool:
         """
         Run a complete mastermind game
 
@@ -294,7 +296,7 @@ class Game:
 
 
     @property
-    def attempts_remaining(self):
+    def attempts_remaining(self) -> int:
         """Return the number of valid attempts still available.
 
         Returns:
@@ -304,7 +306,7 @@ class Game:
     
 
     @property
-    def attempts_used(self):
+    def attempts_used(self) -> int:
         """Return the number of valid guesses already made.
 
         Returns:
@@ -314,7 +316,7 @@ class Game:
 
 
 
-def run_menu():
+def run_menu() -> None:
     """Display the game menu and launch the selected player mode."""
 
     while True:
@@ -329,7 +331,7 @@ def run_menu():
         choice = input("Select an option: ").strip()
 
         if choice == "1":
-            player = HumanPlayer()
+            player: Player = HumanPlayer()
         elif choice == "2":
             player = ComputerPlayer()
         elif choice == "3":
@@ -342,7 +344,7 @@ def run_menu():
         game = Game(player)
         game.play()
 
-def main():
+def main() -> None:
     """Run the game and exit cleanly if the player interrupts it."""
     try:
         run_menu()
