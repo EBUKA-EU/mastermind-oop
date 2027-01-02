@@ -1,5 +1,7 @@
 # Mastermind
 
+[![CI](https://github.com/EBUKA-EU/mastermind-oop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/EBUKA-EU/mastermind-oop/actions/workflows/ci.yml)
+
 A Mastermind code-breaking game for the terminal, written in Python with an object-oriented design and automated tests.
 
 The game picks a secret sequence of 6 colors. You have 15 attempts to work it out, using the feedback you get after each guess.
@@ -13,7 +15,7 @@ The game picks a secret sequence of 6 colors. You have 15 attempts to work it ou
 
 ## Getting started
 
-You need Python 3. The project was developed and tested with Python 3.14.
+You need Python 3.11 or later.
 
 ```
 git clone https://github.com/EBUKA-EU/mastermind-oop.git
@@ -52,14 +54,26 @@ Press Ctrl+C to quit at any time.
 
 | Class | Responsibility |
 |---|---|
-| `Code` | Generates and holds the secret, validates guesses and scores them |
+| `Code` | Holds a chosen or random secret, validates guesses and scores them |
 | `Feedback` | Immutable result of a guess: exact and misplaced matches |
 | `Player` | Abstract base class that defines `make_guess()` |
-| `HumanPlayer` | Reads a guess from the keyboard |
 | `ComputerPlayer` | Generates a random guess |
-| `Game` | Runs the game and tracks attempts and history |
+| `HumanPlayer` | Reads a guess from the keyboard |
+| `Game` | Applies the rules and tracks attempts, history and the result |
 
-`Game` is given a `Player` and only relies on `make_guess()`, so a new kind of player can be added without changing the game loop.
+**The rules are separate from the screen.** `game.py` never prints or asks for input, and `mastermind.py` holds everything the player sees. A web or desktop version could reuse the rules unchanged:
+
+```python
+from game import Code, Game
+
+game = Game(Code(["red", "blue", "green", "yellow"]), max_attempts=10)
+print(game.submit_guess(["red", "green", "blue", "black"]))
+# Exact matches: 1 | Misplaced matches: 2
+```
+
+**The secret is passed in.** The menu uses `Code.random()`, while tests choose the secret, so they don't need to control the random generator.
+
+**Players are interchangeable.** The `play()` loop only relies on `make_guess()`, so a new kind of player can be added without changing it.
 
 The original design sketch is in [docs/class_diagram.drawio](docs/class_diagram.drawio), which opens in [draw.io](https://app.diagrams.net).
 
@@ -81,24 +95,28 @@ Position 2 is an exact match. The remaining pegs share one blue and one red, so 
 
 ## Tests
 
-The tests use [pytest](https://docs.pytest.org):
+The tests use [pytest](https://docs.pytest.org), and [mypy](https://mypy.readthedocs.io) checks the type hints:
 
 ```
-python -m pip install pytest
+python -m pip install -r requirements-dev.txt
 python -m pytest
+python -m mypy --strict mastermind.py game.py
 ```
 
-They cover scoring with repeated colors, invalid input, both player types, wins and losses, finished games and interrupted games.
+They cover scoring with repeated colors, invalid input, both player types, wins and losses, finished games and interrupted games. GitHub Actions runs both checks on every push to `main` and on pull requests.
 
 ## Project structure
 
 ```
-mastermind.py                Game classes and menu
-test_mastermind.py           Tests
+game.py                      Rules: code, scoring, players and game state
+mastermind.py                Terminal: menu, keyboard input and messages
+test_game.py                 Tests for the rules
+test_mastermind.py           Tests for the terminal
+requirements-dev.txt         Tools for the checks
 docs/class_diagram.drawio    Design sketch
 ```
 
 ## Limitations
 
 - The computer guesses at random and doesn't learn from feedback, so it almost never wins.
-- The menu always uses 6 pegs and 15 attempts. Other values can be set in code, for example `Game(HumanPlayer(), code_length=4, max_attempts=10)`.
+- The menu always uses 6 pegs and 15 attempts. Other values can be set in code, for example `play(Game(Code.random(4), max_attempts=10), HumanPlayer())`.

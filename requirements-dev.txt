@@ -1,0 +1,3 @@
+# Only needed to run the checks, not to play
+mypy>=2.5,<3
+pytest>=9.2,<10
